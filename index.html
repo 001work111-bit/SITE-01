@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="waiting">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Sequence 1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Syne:wght@600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Syne:wght@600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;background:#000;color:#fff;-webkit-font-smoothing:antialiased}
@@ -19,21 +19,33 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;background:#0
 .seq-overlay{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .seq-layer{position:absolute;transform:translate(-50%,-50%);max-width:90vw;will-change:transform,opacity}
 .seq-layer .inner{white-space:pre-wrap;word-break:break-word}
-.loading{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;z-index:99;transition:opacity .4s}
+html,body{scrollbar-width:none;overscroll-behavior:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
+html.waiting,html.waiting body{overflow:hidden;touch-action:none}
+.loading{position:fixed;inset:0;background:#000000;color:#ffffff;display:grid;place-items:center;z-index:99;transition:opacity 0.8s ease;touch-action:none}
+.loading[hidden]{display:none}
 .loading.hide{opacity:0;pointer-events:none}
-.loading span{font-size:13px;color:rgba(255,255,255,.45);letter-spacing:.12em}
+.loading span{font:300 clamp(26px,3vw,46px)/1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.045em;font-variant-numeric:tabular-nums;transition:opacity .2s}
+.loading.done span{opacity:0}
+@media(prefers-reduced-motion:reduce){.loading,.loading span{transition:none}}
+
+
 .scroll-hint{margin-top:40px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.3)}
 </style>
 </head>
 <body>
-<div class="loading" id="loading"><span>LOADING…</span></div>
+<div class="loading" id="loading" ><span role="progressbar" aria-label="Загрузка" aria-valuenow="0">0%</span></div>
 <div id="app"></div>
 <script>
-const BLOCKS = [{"id":"08wmsztb","type":"sequence","name":"Sequence 1","duration":30,"seqDuration":5,"scrollVh":3000,"scrollVhPinned":false,"frameCount":1063,"frameIn":0,"frameOut":1062,"framePattern":"frames/seq_08wmsztb/frame_%03d.webp","layers":[],"optim":{"mode":"step","step":1,"count":250,"width":0,"quality":95},"loadedFrames":1063,"exportFrameCount":1063}];
+const OPTIONS={"mode":"all","bg":"#000000","fg":"#ffffff","fade":0.8,"trim":true};
+let waiting=OPTIONS.mode!=='off';
+if(waiting&&'scrollRestoration' in history)history.scrollRestoration='manual';
+const BLOCKS = [{"id":"doldxfcq","type":"sequence","name":"Sequence 1","duration":8,"seqDuration":8,"optim":{"density":50,"mode":"auto","step":1,"count":275,"width":1920,"quality":80},"scrollVh":900,"scrollVhPinned":true,"frameCount":400,"frameIn":0,"frameOut":399,"framePattern":"frames/seq_doldxfcq/frame_%03d.webp","layers":[],"loadedFrames":400,"exportFrameCount":400,"endHeight":900,"finishOnEnd":true}];
 const SCROLL_SPEED = 1;
 const MIN_BLOCK_VH = 100;
 const VH_PER_SEC = 100;
 function effectiveScrollVh(block){
+  if(block.endHeight)return block.endHeight;
   var base = block.scrollVh != null ? block.scrollVh : Math.round((block.duration||1)*VH_PER_SEC);
   return Math.max(MIN_BLOCK_VH, Math.round(base * SCROLL_SPEED));
 }
@@ -151,7 +163,7 @@ function styleLayer(inner,l,sc){
 }
 const app=document.getElementById('app');
 const seqRuntime=[];
-const loaders=[];
+
 
 BLOCKS.forEach((b,bi)=>{
   const hasLy=(b.layers||[]).some(l=>l.visible!==false);
@@ -193,11 +205,11 @@ BLOCKS.forEach((b,bi)=>{
     const overlay=sec.querySelector('.seq-overlay');
     const count=b.loadedFrames??b.frameCount??0;
     const frames=new Array(count);
-    if(count){
-    frames[0]=new Image();
-    frames[0].onload=()=>requestAnimationFrame(paintAll);
-    frames[0].src=frameUrl(b.framePattern,1);
-    }
+
+
+
+
+
 
 
 
@@ -219,12 +231,13 @@ BLOCKS.forEach((b,bi)=>{
 });
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function paintAll(){
+  if(waiting)return;
   seqRuntime.forEach(rt=>{
     const {sec,canvas,block,frames,layerEls}=rt;
     const sticky=sec.querySelector('.seq-sticky');
     const rect=sec.getBoundingClientRect();
     if(rect.top>innerHeight*1.5||rect.bottom< -innerHeight*.5)return;
-    const total=sec.offsetHeight-innerHeight;
+    const total=sec.offsetHeight-sticky.offsetHeight;
     const prog=clamp((-rect.top)/Math.max(1,total),0,1);
     const localT=prog*block.duration;
     const sp=seqProgress(block,localT);
@@ -237,7 +250,7 @@ function paintAll(){
       const ctx=canvas.getContext('2d');
       ctx.setTransform(dpr,0,0,dpr,0,0);
       ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
-      const idx=clamp(Math.floor(sp*(frames.length-1e-6)),0,Math.max(0,frames.length-1));
+      const idx=block.finishOnEnd?Math.round(sp*Math.max(0,frames.length-1)):clamp(Math.floor(sp*(frames.length-1e-6)),0,Math.max(0,frames.length-1));
       rt.pending=rt.pending||new Set();
       rt.failed=rt.failed||new Set();
       function request(i){
@@ -251,7 +264,7 @@ function paintAll(){
       request(idx);
       for(let d=1;d<=5;d++){request(idx+d);request(idx-d)}
       if(frames[idx]?.naturalWidth)rt.last=frames[idx];
-      const img=rt.last||frames[0];
+      const img=rt.last||frames[0]||rt.backup;
       if(img) drawImageCover(ctx,img,w,h);
     }
     const sc=composeScale(w);
@@ -269,15 +282,65 @@ addEventListener('scroll',()=>{
   if(!ticking){requestAnimationFrame(()=>{paintAll();ticking=false});ticking=true;}
 },{passive:true});
 addEventListener('resize',paintAll);
-Promise.all(loaders).then(()=>{
-  var ld=document.getElementById('loading');
-  if(ld) ld.classList.add('hide');
-  paintAll();
-}).catch(function(){
-  var ld=document.getElementById('loading');
-  if(ld) ld.classList.add('hide');
-  paintAll();
-});
+const cover=document.getElementById('loading'),number=cover.querySelector('span');
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function download(url){
+ return new Promise(resolve=>{
+  const img=new Image();
+  function finish(ok){
+   clearTimeout(timer);img.onload=img.onerror=null;
+   if(!ok)img.removeAttribute('src');
+   resolve(ok?img:null);
+  }
+  const timer=setTimeout(()=>finish(false),18000);
+  img.onload=()=>finish(true);img.onerror=()=>finish(false);
+  img.src=url;
+ });
+}
+async function startSite(){
+ if(!waiting){paintAll();return}
+ const jobs=[];
+ for(const rt of seqRuntime){
+  if(!rt.frames.length)continue;
+  for(let i=0;i<rt.frames.length;i++)jobs.push({rt,i});
+  if(OPTIONS.mode==='first')break;
+ }
+ if(OPTIONS.mode==='part')jobs.length=Math.ceil(jobs.length*.3);
+ let next=0,done=0,shown=0,failed=0;
+ function display(p){number.textContent=p+'%';number.setAttribute('aria-valuenow',p)}
+ const timer=setInterval(()=>{
+  const target=Math.floor(100*done/Math.max(1,jobs.length));
+  if(target>shown){shown+=Math.ceil((target-shown)*.24);display(shown)}
+ },24);
+ async function worker(){
+  while(next<jobs.length){
+   const {rt,i}=jobs[next++];
+   const url=frameUrl(rt.block.framePattern,i+1);
+   const img=await download(url);
+   if(img){rt.frames[i]=img;if(!rt.backup||i<rt.firstIndex){rt.backup=img;rt.firstIndex=i}}
+   else failed++;
+   done++;
+  }
+ }
+ try{
+  await Promise.all(Array.from({length:Math.min(6,jobs.length)},worker));
+  if(failed)console.warn('Пропущено кадров при загрузке:',failed);
+  if(jobs.length){await pause(180);display(100);shown=100;await pause(180)}
+ }finally{clearInterval(timer)}
+}
+async function reveal(){
+ if(!waiting)return;
+ scrollTo(0,0);waiting=false;
+ try{paintAll()}finally{
+  const fade=matchMedia('(prefers-reduced-motion: reduce)').matches?0:OPTIONS.fade*1000;
+  cover.classList.add('done');
+  if(fade)await pause(180);
+  cover.classList.add('hide');
+  if(fade)await pause(fade);
+  cover.remove();document.documentElement.classList.remove('waiting');
+ }
+}
+startSite().catch(console.error).finally(reveal);
 </script>
 </body>
 </html>
