@@ -1,0 +1,36 @@
+{
+  "version": 4,
+  "meta": {
+    "app": "Framer Scroll Studio 2026",
+    "exportedAt": "2026-12-21T01:18:25.021Z",
+    "designW": 1100,
+    "designH": 620
+  },
+  "scrollSpeed": 100,
+  "totalDuration": 30,
+  "blocks": [
+    {
+      "id": "08wmsztb",
+      "type": "sequence",
+      "name": "Sequence 1",
+      "duration": 30,
+      "seqDuration": 5,
+      "scrollVh": 3000,
+      "scrollVhPinned": false,
+      "frameCount": 1063,
+      "frameIn": 0,
+      "frameOut": 1062,
+      "framePattern": "frames/seq_08wmsztb/frame_%03d.webp",
+      "layers": [],
+      "optim": {
+        "mode": "step",
+        "step": 1,
+        "count": 250,
+        "width": 0,
+        "quality": 95
+      },
+      "loadedFrames": 1063,
+      "exportFrameCount": 1063
+    }
+  ]
+}
